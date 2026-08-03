@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VistoriaAI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { theme: { extend: { colors: { brand: { black: '#0D0D0D' } } } } }
+    </script>
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F4F4F5; }
+        ::-webkit-scrollbar-thumb { background: #D4D4D8; border-radius: 3px; }
+        @media print {
+            aside, header, .no-print { display: none !important; }
+            body, main, .print-area { background: white !important; width: 100% !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+            .print-border { border: none !important; box-shadow: none !important; }
+        }
+    </style>
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-[#F8F9FA] text-[#0D0D0D] antialiased">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- ICON COMPONENT ---
+        const Icon = ({ name, size = 18, className = "" }) => {
+            const icons = {
+                LayoutDashboard: <g><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></g>,
+                PlusCircle: <g><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></g>,
+                FileText: <g><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></g>,
+                CheckCircle2: <g><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></g>,
+                Clock: <g><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></g>,
+                AlertTriangle: <g><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></g>,
+                UploadCloud: <g><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></g>,
+                FileCheck: <g><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/></g>,
+                ArrowRight: <g><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></g>,
+                ArrowLeft: <g><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></g>,
+                RefreshCw: <g><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></g>,
+                Download: <g><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></g>,
+                Sparkles: <g><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></g>,
+                Building: <g><rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></g>,
+                User: <g><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></g>,
+                MapPin: <g><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></g>,
+                Search: <g><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></g>,
+                Eye: <g><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></g>,
+                Printer: <g><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></g>,
+                X: <g><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g>,
+                Check: <g><path d="M20 6 9 17l-5-5"/></g>,
+                Trash2: <g><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></g>
+            };
+            return (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                    {icons[name] || <circle cx="12" cy="12" r="10"/>}
+                </svg>
+            );
+        };
+
+        const BruLogo = () => (
+                <div className="flex items-center justify-center w-full select-none mb-8">
+                    <img 
+                        src="sualogo.png" 
+                        alt="logo" 
+                        className="h-10 w-auto object-contain" 
+                    />
+                </div>
+            );
+
+        // =====================================================================
+        // CHAVES DE ACESSO
+        // =====================================================================
+        const SUPABASE_URL = "https://rytkxwxcdnovvrnffupj.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ5dGt4d3hjZG5vdnZybmZmdXBqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNzAwNDUsImV4cCI6MjEwMDg0NjA0NX0.F3_2JKr-pOIGUKZ7RgqSxNesj8cgtFGJh-kc3S5b14w";
+
+        const supabase = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+        const fileToGenerativePart = async (file) => {
+            const base64EncodedDataPromise = new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result.split(',')[1]);
+                reader.readAsDataURL(file);
+            });
+            return { inlineData: { data: await base64EncodedDataPromise, mimeType: file.type } };
+        };
+
+        // --- COMPONENTE PRINCIPAL ---
+        function App() {
+            // 1. ESTADO DE SEGURANÇA E LOGIN
+            const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+            const [userSession, setUserSession] = useState(null);
+
+            // 2. ESTADOS DA APLICAÇÃO
+            const [currentTab, setCurrentTab] = useState('dashboard');
+            const [stepperStep, setStepperStep] = useState(1);
+            const [isAnalyzing, setIsAnalyzing] = useState(false);
+            const [analysisProgress, setAnalysisProgress] = useState('');
+            const [searchQuery, setSearchQuery] = useState('');
+            
+            // 3. ESTADOS DOS ARQUIVOS E VISTORIA ATUAL
+            const [pdfEntrada, setPdfEntrada] = useState(null);
+            const [pdfSaida, setPdfSaida] = useState(null);
+            const [pdfDivergencias, setPdfDivergencias] = useState(null);
+            
+            const [laudoRealText, setLaudoRealText] = useState(null);
+            const [currentSurveyId, setCurrentSurveyId] = useState(null); // <- NOVO: Controla qual vistoria está aberta
+            const [formData, setFormData] = useState({ code: 'IMO-8821', tenant: 'Carlos Eduardo Silva', address: 'Av. Brasil, 1500 - Ap 402 - Porto Alegre / RS' });
+            const [surveys, setSurveys] = useState([]);
+
+            // ==========================================
+            // BARREIRA DE PROTEÇÃO
+            // ==========================================
+            useEffect(() => {
+                if (!supabase) {
+                    setIsCheckingAuth(false);
+                    return;
+                }
+
+                supabase.auth.getSession().then(({ data: { session } }) => {
+                    if (!session) {
+                        window.location.href = 'index.html';
+                    } else {
+                        setUserSession(session);
+                        setIsCheckingAuth(false);
+                        carregarHistoricoVistorias();
+                    }
+                });
+
+                const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+                    if (!session) {
+                        window.location.href = 'index.html';
+                    }
+                });
+
+                return () => subscription?.unsubscribe();
+            }, []);
+
+            async function carregarHistoricoVistorias() {
+                if (!supabase) return;
+                const { data, error } = await supabase.from('surveys').select('*').order('created_at', { ascending: false });
+                if (!error && data) {
+                    setSurveys(data.map(item => ({
+                        id_real: item.id, // ID original do banco para update/delete
+                        id: item.id.slice(0, 8).toUpperCase(), 
+                        code: item.code, 
+                        address: item.address,
+                        tenant: item.tenant, 
+                        date: new Date(item.created_at).toLocaleDateString('pt-BR'),
+                        status: item.status, 
+                        laudo: item.laudo_final_markdown,
+                        evidencias_urls: item.evidencias_urls // URLs para apagar da nuvem
+                    })));
+                }
+            }
+
+            const countProcessando = surveys.filter(s => s.status === 'Processando IA').length;
+            const countRevisao = surveys.filter(s => s.status === 'Aguardando Revisão').length;
+            const countConcluido = surveys.filter(s => s.status === 'Concluído').length;
+
+            const handleLogout = async () => {
+                if (supabase) {
+                    await supabase.auth.signOut();
+                    window.location.href = 'index.html';
+                }
+            };
+
+            // ==========================================
+            // DELETAR VISTORIA E ARQUIVOS (NOVO)
+            // ==========================================
+            const handleDeleteSurvey = async (survey) => {
+                if (!window.confirm(`Tem certeza que deseja deletar a vistoria ${survey.code}? Isso apagará os arquivos da nuvem permanentemente.`)) return;
+                
+                try {
+                    // 1. Apagar arquivos anexados no Storage
+                    if (survey.evidencias_urls && survey.evidencias_urls.length > 0) {
+                        const pathsToDelete = survey.evidencias_urls.map(url => {
+                            // Extrai tudo depois de "vistorias-midias/"
+                            const parts = url.split('vistorias-midias/');
+                            return parts.length > 1 ? parts[1] : null;
+                        }).filter(Boolean);
+
+                        if (pathsToDelete.length > 0) {
+                            await supabase.storage.from('vistorias-midias').remove(pathsToDelete);
+                        }
+                    }
+
+                    // 2. Apagar o registro do banco de dados
+                    const { error } = await supabase.from('surveys').delete().eq('id', survey.id_real);
+                    if (error) throw error;
+
+                    // 3. Atualizar tela
+                    await carregarHistoricoVistorias();
+                } catch (error) {
+                    alert("Erro ao deletar: " + error.message);
+                }
+            };
+
+            // ==========================================
+            // MARCAR COMO CONCLUÍDO (NOVO)
+            // ==========================================
+            const handleMarkAsCompleted = async () => {
+                if (!currentSurveyId) {
+                    alert("Esta vistoria ainda está no modo de simulação visual e não pode ser salva no banco.");
+                    return;
+                }
+                
+                try {
+                    const { error } = await supabase.from('surveys').update({ status: 'Concluído' }).eq('id', currentSurveyId);
+                    if (error) throw error;
+                    
+                    alert("Vistoria marcada como Concluída com sucesso!");
+                    await carregarHistoricoVistorias();
+                    setCurrentTab('dashboard');
+                } catch (err) {
+                    alert("Erro ao atualizar status: " + err.message);
+                }
+            };
+
+            // ==========================================
+            // MOTOR DE PROCESSAMENTO DOS PDFs
+            // ==========================================
+            const handleStartAnalysis = async () => {
+                setStepperStep(3);
+                setIsAnalyzing(true);
+                setAnalysisProgress('⚡ Subindo PDFs para nuvem...');
+
+                if (supabase && GEMINI_API_KEY && (pdfEntrada || pdfSaida || pdfDivergencias)) {
+                    try {
+                        const inlineParts = [];
+                        const urls = [];
+
+                        // Sobe os PDFs
+                        const uploadPdf = async (file, folder) => {
+                            if (!file) return;
+                            const path = `${folder}/${Date.now()}_${file.name}`;
+                            await supabase.storage.from('vistorias-midias').upload(path, file);
+                            const { data: { publicUrl } } = supabase.storage.from('vistorias-midias').getPublicUrl(path);
+                            urls.push(publicUrl);
+                            inlineParts.push(await fileToGenerativePart(file));
+                        };
+
+                        await uploadPdf(pdfEntrada, 'entradas');
+                        await uploadPdf(pdfSaida, 'saidas');
+                        await uploadPdf(pdfDivergencias, 'divergencias');
+
+                        setAnalysisProgress('🤖 O Gemini está lendo e cruzando os documentos...');
+                        // Chamando a sua nova Edge Function do Supabase (O Cofre)
+                        const { data, error: functionError } = await supabase.functions.invoke('analisar-vistoria', {
+                            body: { inlineParts: inlineParts }
+                        });
+
+                        if (functionError) {
+                            throw new Error("Falha no servidor: " + functionError.message);
+                        }
+                        if (data && data.error) {
+                            throw new Error("Erro na IA: " + data.error);
+                        }
+
+                        const laudoGerado = data.laudo;
+
+                        setAnalysisProgress('💾 Salvando histórico...');
+
+                        // CORREÇÃO AQUI: Renomeamos 'error' para 'dbError' na desestruturação
+                        const { data: surveySalva, error: dbError } = await supabase.from('surveys').insert([{
+                            code: formData.code, 
+                            tenant: formData.tenant, 
+                            address: formData.address, 
+                            status: 'Aguardando Revisão',
+                            evidencias_urls: urls, 
+                            laudo_final_markdown: laudoGerado
+                        }]).select();
+
+                        // Verificação do erro do banco de dados
+                        if (dbError) throw new Error("Erro ao salvar no banco: " + dbError.message);
+
+                        if (error) throw error;
+
+                        setLaudoRealText(laudoGerado);
+                        setCurrentSurveyId(surveySalva[0].id); // Salva o ID real para marcar como concluído depois
+                        await carregarHistoricoVistorias();
+                        
+                        setIsAnalyzing(false);
+                        setCurrentTab('review');
+                        return;
+
+                    } catch (err) {
+                        alert("Erro no processamento da IA: " + err.message);
+                        setIsAnalyzing(false);
+                        return;
+                    }
+                }
+
+                // Fallback Simulado
+                let stepIdx = 0;
+                const steps = ['Lendo Laudos PDF...', 'Cruzando Divergências...', 'Formatando Laudo Técnico...'];
+                setAnalysisProgress(steps[0]);
+                const interval = setInterval(() => {
+                    stepIdx++;
+                    if (stepIdx < steps.length) setAnalysisProgress(steps[stepIdx]);
+                    else { clearInterval(interval); setIsAnalyzing(false); setCurrentTab('review'); }
+                }, 1500);
+            };
+
+            if (isCheckingAuth) {
+                return (
+                    <div className="h-screen w-full flex flex-col items-center justify-center bg-[#F8F9FA]">
+                        <div className="w-8 h-8 border-4 border-black border-t-transparent rounded-full animate-spin mb-4"></div>
+                        <p className="text-zinc-600 font-bold text-sm">Verificando segurança...</p>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="flex h-screen bg-[#F8F9FA] text-[#0D0D0D] font-sans overflow-hidden">
+                    
+                    {/* SIDEBAR NAVEGAÇÃO */}
+                    <aside className="w-64 bg-[#0D0D0D] text-white flex flex-col justify-between border-r border-zinc-800 shrink-0">
+                        <div>
+                            <div className="p-6 border-b border-zinc-800 flex flex-col items-center">
+                                <div className="bg-white p-3.5 rounded-xl w-full flex justify-center items-center shadow-lg">
+                                    <Logo />
+                                </div>
+                            </div>
+                            <nav className="p-4 space-y-1.5">
+                                <button onClick={() => setCurrentTab('dashboard')} className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition ${currentTab === 'dashboard' ? 'bg-zinc-800 text-white shadow-md border-l-4 border-blue-500' : 'text-zinc-400 hover:bg-zinc-900/80 hover:text-white'}`}><Icon name="LayoutDashboard" /><span>Dashboard</span></button>
+                                <button onClick={() => { setCurrentTab('new-survey'); setStepperStep(1); setPdfEntrada(null); setPdfSaida(null); setPdfDivergencias(null); }} className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition ${currentTab === 'new-survey' ? 'bg-zinc-800 text-white shadow-md border-l-4 border-blue-500' : 'text-zinc-400 hover:bg-zinc-900/80 hover:text-white'}`}><Icon name="PlusCircle" /><span>Nova Vistoria</span></button>
+                                <button onClick={() => setCurrentTab('review')} className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition ${currentTab === 'review' ? 'bg-zinc-800 text-white shadow-md border-l-4 border-blue-500' : 'text-zinc-400 hover:bg-zinc-900/80 hover:text-white'}`}><Icon name="FileText" /><span>Revisão do Laudo</span></button>
+                            </nav>
+                        </div>
+                        <div className="p-4 border-t border-zinc-800/80 bg-zinc-900/40 m-3 rounded-xl flex items-center justify-between">
+                            <div className="flex items-center space-x-3">
+                                <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-zinc-700 flex items-center justify-center font-bold text-xs text-white shadow">VS</div>
+                                <div className="text-xs">
+                                    <p className="font-bold text-white leading-none">Vistoriador</p>
+                                    <button onClick={handleLogout} className="text-red-400 hover:text-red-300 font-semibold text-[11px] mt-1 transition cursor-pointer">Sair do sistema</button>
+                                </div>
+                            </div>
+                        </div>
+                    </aside>
+
+                    <main className="flex-1 flex flex-col overflow-y-auto">
+                        <header className="h-16 bg-white border-b border-zinc-200/80 px-8 flex items-center justify-between sticky top-0 z-20 shadow-xs">
+                            <div className="flex items-center space-x-3">
+                                <span className="text-zinc-400 text-sm font-light">Módulo Imobiliário /</span>
+                                <h1 className="text-lg font-bold tracking-tight text-zinc-900">
+                                    {currentTab === 'dashboard' ? 'Visão Geral das Desocupações' : currentTab === 'new-survey' ? 'Fluxo de Nova Vistoria' : 'Editor de Laudo Final'}
+                                </h1>
+                            </div>
+                            <div className="hidden md:flex items-center bg-blue-50 border border-blue-200/60 px-3 py-1.5 rounded-full text-xs font-semibold text-blue-700">
+                                <Icon name="Sparkles" size={14} className="mr-1.5 text-blue-600 animate-pulse" /> Powered by Gemini
+                            </div>
+                        </header>
+
+                        <div className="p-8 flex-1">
+                            {/* DASHBOARD */}
+                            {currentTab === 'dashboard' && (
+                                <div className="space-y-8 max-w-7xl mx-auto animate-fadeIn">
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                        <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm flex items-center justify-between">
+                                            <div><p className="text-xs font-bold uppercase tracking-wider text-zinc-400">Em Processamento</p><h3 className="text-3xl font-extrabold text-zinc-900 mt-2">{countProcessando}</h3></div>
+                                            <div className="p-4 bg-blue-50 text-blue-600 rounded-2xl"><Icon name="Clock" size={26} /></div>
+                                        </div>
+                                        <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm flex items-center justify-between">
+                                            <div><p className="text-xs font-bold uppercase tracking-wider text-zinc-400">Aguardando Revisão</p><h3 className="text-3xl font-extrabold text-amber-600 mt-2">{countRevisao}</h3></div>
+                                            <div className="p-4 bg-amber-50 text-amber-600 rounded-2xl"><Icon name="AlertTriangle" size={26} /></div>
+                                        </div>
+                                        <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm flex items-center justify-between">
+                                            <div><p className="text-xs font-bold uppercase tracking-wider text-zinc-400">Concluídas</p><h3 className="text-3xl font-extrabold text-emerald-600 mt-2">{countConcluido}</h3></div>
+                                            <div className="p-4 bg-emerald-50 text-emerald-600 rounded-2xl"><Icon name="CheckCircle2" size={26} /></div>
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
+                                        <div className="p-6 border-b border-zinc-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-zinc-50/50">
+                                            <div><h2 className="text-lg font-bold text-zinc-900">Histórico de Vistorias</h2></div>
+                                            <button onClick={() => { setCurrentTab('new-survey'); setStepperStep(1); setPdfEntrada(null); setPdfSaida(null); setPdfDivergencias(null); }} className="bg-[#0D0D0D] text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-zinc-800 transition flex items-center space-x-2">
+                                                <Icon name="PlusCircle" size={16} /><span>Nova Vistoria</span>
+                                            </button>
+                                        </div>
+                                        <div className="overflow-x-auto">
+                                            <table className="w-full text-left text-sm text-zinc-600">
+                                                <thead className="bg-zinc-100/70 border-b border-zinc-200 text-[11px] font-bold uppercase text-zinc-500">
+                                                    <tr><th className="px-6 py-3.5">Imóvel</th><th className="px-6 py-3.5">Endereço</th><th className="px-6 py-3.5">Inquilino</th><th className="px-6 py-3.5">Status</th><th className="px-6 py-3.5 text-right">Ações</th></tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-zinc-200/70">
+                                                    {surveys.map((survey) => (
+                                                        <tr key={survey.id} className="hover:bg-zinc-50/80 transition duration-150">
+                                                            <td className="px-6 py-4 font-extrabold text-zinc-900">{survey.code}</td>
+                                                            <td className="px-6 py-4 text-xs">{survey.address}</td>
+                                                            <td className="px-6 py-4 text-xs font-semibold">{survey.tenant}</td>
+                                                            <td className="px-6 py-4"><span className={`px-3 py-1 rounded-full text-[11px] font-bold border ${survey.status === 'Concluído' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}`}>{survey.status}</span></td>
+                                                            <td className="px-6 py-4 text-right">
+                                                                <div className="flex items-center justify-end space-x-2">
+                                                                    <button onClick={() => { setLaudoRealText(survey.laudo); setCurrentSurveyId(survey.id_real); setCurrentTab('review'); }} className="bg-white border border-zinc-300 hover:border-black text-zinc-900 font-bold px-3 py-1.5 rounded-lg text-xs">Analisar</button>
+                                                                    <button onClick={() => handleDeleteSurvey(survey)} className="bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 p-1.5 rounded-lg transition" title="Deletar Vistoria">
+                                                                        <Icon name="Trash2" size={16} />
+                                                                    </button>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* NOVA VISTORIA */}
+                            {currentTab === 'new-survey' && (
+                                <div className="max-w-4xl mx-auto space-y-8 animate-fadeIn">
+                                    <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm flex items-center justify-between relative overflow-hidden">
+                                        <div className="absolute bottom-0 left-0 h-1 bg-gradient-to-r from-blue-600 to-black transition-all" style={{ width: `${(stepperStep / 3) * 100}%` }}></div>
+                                        {[ { step: 1, label: 'Dados do Imóvel' }, { step: 2, label: 'Upload dos Documentos' }, { step: 3, label: 'Processamento IA' } ].map((item) => (
+                                            <div key={item.step} className="flex items-center space-x-3.5">
+                                                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-extrabold text-sm ${stepperStep === item.step ? 'bg-[#0D0D0D] text-white ring-4 ring-zinc-200' : stepperStep > item.step ? 'bg-emerald-600 text-white' : 'bg-zinc-100 text-zinc-400'}`}>
+                                                    {stepperStep > item.step ? <Icon name="Check" size={18} /> : item.step}
+                                                </div>
+                                                <span className={`text-xs font-bold hidden sm:block ${stepperStep >= item.step ? 'text-zinc-900' : 'text-zinc-400'}`}>{item.label}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {stepperStep === 1 && (
+                                        <div className="bg-white p-8 rounded-2xl border border-zinc-200/80 shadow-sm space-y-6">
+                                            <h2 className="text-lg font-bold text-zinc-900 border-b border-zinc-100 pb-4">Passo 1: Identificação do Contrato</h2>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                                <div><label className="block text-xs font-bold text-zinc-700 uppercase mb-2">Código ERP</label><input type="text" value={formData.code} onChange={e => setFormData({...formData, code: e.target.value})} className="w-full px-4 py-2.5 border border-zinc-300 rounded-xl text-sm outline-none focus:border-black" /></div>
+                                                <div><label className="block text-xs font-bold text-zinc-700 uppercase mb-2">Inquilino</label><input type="text" value={formData.tenant} onChange={e => setFormData({...formData, tenant: e.target.value})} className="w-full px-4 py-2.5 border border-zinc-300 rounded-xl text-sm outline-none focus:border-black" /></div>
+                                                <div className="md:col-span-2"><label className="block text-xs font-bold text-zinc-700 uppercase mb-2">Endereço Completo</label><input type="text" value={formData.address} onChange={e => setFormData({...formData, address: e.target.value})} className="w-full px-4 py-2.5 border border-zinc-300 rounded-xl text-sm outline-none focus:border-black" /></div>
+                                            </div>
+                                            <div className="flex justify-end pt-6"><button onClick={() => setStepperStep(2)} className="bg-[#0D0D0D] text-white px-7 py-3 rounded-xl text-xs font-bold flex items-center space-x-2"><span>Próximo Passo</span><Icon name="ArrowRight" size={16} /></button></div>
+                                        </div>
+                                    )}
+
+                                    {stepperStep === 2 && (
+                                        <div className="bg-white p-8 rounded-2xl border border-zinc-200/80 shadow-sm space-y-6">
+                                            <div className="border-b border-zinc-100 pb-4">
+                                                <h2 className="text-lg font-bold text-zinc-900">Passo 2: Envio dos Documentos PDF</h2>
+                                                <p className="text-xs text-zinc-500 mt-1">Anexe os 3 arquivos fundamentais para a Inteligência Artificial fazer o cruzamento.</p>
+                                            </div>
+
+                                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                                <div>
+                                                    <label className="block text-xs font-bold text-zinc-800 uppercase text-center mb-2">1. Laudo de Entrada</label>
+                                                    <input id="pdf1" type="file" accept=".pdf" className="hidden" onChange={e => setPdfEntrada(e.target.files[0])} />
+                                                    <div onClick={() => document.getElementById('pdf1').click()} className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition ${pdfEntrada ? 'border-emerald-500 bg-emerald-50' : 'border-zinc-300 bg-zinc-50 hover:border-black'}`}>
+                                                        <Icon name="FileText" size={28} className={`mx-auto mb-2 ${pdfEntrada ? 'text-emerald-600' : 'text-blue-600'}`} />
+                                                        <p className="text-xs font-bold text-zinc-800">{pdfEntrada ? '✅ Anexado' : 'Clique para Anexar'}</p>
+                                                        {pdfEntrada && <p className="text-[10px] text-zinc-500 mt-1 truncate px-2">{pdfEntrada.name}</p>}
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <label className="block text-xs font-bold text-zinc-800 uppercase text-center mb-2">2. Laudo de Saída</label>
+                                                    <input id="pdf2" type="file" accept=".pdf" className="hidden" onChange={e => setPdfSaida(e.target.files[0])} />
+                                                    <div onClick={() => document.getElementById('pdf2').click()} className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition ${pdfSaida ? 'border-emerald-500 bg-emerald-50' : 'border-zinc-300 bg-zinc-50 hover:border-black'}`}>
+                                                        <Icon name="FileText" size={28} className={`mx-auto mb-2 ${pdfSaida ? 'text-emerald-600' : 'text-purple-600'}`} />
+                                                        <p className="text-xs font-bold text-zinc-800">{pdfSaida ? '✅ Anexado' : 'Clique para Anexar'}</p>
+                                                        {pdfSaida && <p className="text-[10px] text-zinc-500 mt-1 truncate px-2">{pdfSaida.name}</p>}
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <label className="block text-xs font-bold text-zinc-800 uppercase text-center mb-2">3. Fotos (Divergências)</label>
+                                                    <input id="pdf3" type="file" accept=".pdf" className="hidden" onChange={e => setPdfDivergencias(e.target.files[0])} />
+                                                    <div onClick={() => document.getElementById('pdf3').click()} className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition ${pdfDivergencias ? 'border-emerald-500 bg-emerald-50' : 'border-zinc-300 bg-zinc-50 hover:border-black'}`}>
+                                                        <Icon name="FileText" size={28} className={`mx-auto mb-2 ${pdfDivergencias ? 'text-emerald-600' : 'text-amber-600'}`} />
+                                                        <p className="text-xs font-bold text-zinc-800">{pdfDivergencias ? '✅ Anexado' : 'Clique para Anexar'}</p>
+                                                        {pdfDivergencias && <p className="text-[10px] text-zinc-500 mt-1 truncate px-2">{pdfDivergencias.name}</p>}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex justify-between pt-6 border-t border-zinc-100">
+                                                <button onClick={() => setStepperStep(1)} className="border border-zinc-300 px-6 py-3 rounded-xl text-xs font-bold text-zinc-700 hover:bg-zinc-50">Voltar</button>
+                                                <button onClick={handleStartAnalysis} className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white px-8 py-3.5 rounded-xl text-xs font-extrabold flex items-center space-x-2">
+                                                    <Icon name="Sparkles" size={18} className="animate-spin" /><span>Analisar os 3 Documentos com IA</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {stepperStep === 3 && (
+                                        <div className="bg-white p-14 rounded-2xl shadow-sm text-center">
+                                            <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-6"></div>
+                                            <h2 className="text-xl font-extrabold text-zinc-900">Processando Cruzamento de Dados...</h2>
+                                            <p className="text-sm font-semibold text-blue-600 mt-2">{analysisProgress}</p>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* REVISÃO DO LAUDO (ATUALIZADA) */}
+                            {currentTab === 'review' && (
+                                <div className="h-full flex flex-col space-y-5 animate-fadeIn">
+                                    <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
+                                        <div className="flex items-center space-x-4">
+                                            <div className="p-3 bg-zinc-900 text-white rounded-xl font-bold text-xs tracking-wider uppercase">{formData.code}</div>
+                                            <div><h2 className="text-base font-extrabold text-zinc-900">Laudo Técnico Final de Desocupação</h2><p className="text-xs text-zinc-500">Inquilino: {formData.tenant} • Edite livremente o texto abaixo</p></div>
+                                        </div>
+                                        <div className="flex items-center space-x-3">
+                                            <button onClick={() => window.print()} className="bg-zinc-100 border border-zinc-300 text-zinc-800 px-4 py-2.5 rounded-xl text-xs font-bold hover:bg-zinc-200 transition flex items-center space-x-2">
+                                                <Icon name="Printer" size={14} /><span>Imprimir PDF</span>
+                                            </button>
+                                            {/* NOVO BOTÃO DE CONCLUÍDO */}
+                                            <button onClick={handleMarkAsCompleted} className="bg-emerald-600 text-white px-6 py-2.5 rounded-xl text-xs font-extrabold hover:bg-emerald-700 transition flex items-center space-x-2 shadow-md">
+                                                <Icon name="CheckCircle2" size={15} /><span>Marcar como Concluído</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div className="bg-white p-8 rounded-2xl border border-zinc-200 shadow-sm flex flex-col">
+                                        <div contentEditable={true} suppressContentEditableWarning={true} className="font-sans text-sm leading-relaxed text-zinc-800 min-h-[400px] focus:outline-none whitespace-pre-wrap">
+                                            {laudoRealText || "Nenhum laudo gerado."}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </main>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
