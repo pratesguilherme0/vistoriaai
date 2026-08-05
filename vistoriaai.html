@@ -285,8 +285,6 @@
                         // Verificação do erro do banco de dados
                         if (dbError) throw new Error("Erro ao salvar no banco: " + dbError.message);
 
-                        if (error) throw error;
-
                         setLaudoRealText(laudoGerado);
                         setCurrentSurveyId(surveySalva[0].id); // Salva o ID real para marcar como concluído depois
                         await carregarHistoricoVistorias();
