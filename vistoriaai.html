@@ -236,7 +236,7 @@
                 setIsAnalyzing(true);
                 setAnalysisProgress('⚡ Subindo PDFs para nuvem...');
 
-                if (supabase && GEMINI_API_KEY && (pdfEntrada || pdfSaida || pdfDivergencias)) {
+            if (supabase && (pdfEntrada || pdfSaida || pdfDivergencias)) {
                     try {
                         const inlineParts = [];
                         const urls = [];
